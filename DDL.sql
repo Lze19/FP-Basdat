@@ -1,7 +1,8 @@
+-- Active: 1796721140171@@127.0.0.1@3306@db_fp
 
-CREATE DATABASE db_fp
+CREATE DATABASE db_fp;
 
-USE db_fp
+USE db_fp;
 
 -- -----------------------------------------------------
 -- 1. tipe_ruang
@@ -36,14 +37,14 @@ CREATE TABLE tarif (
 CREATE TABLE meja (
   id_meja       VARCHAR(10) PRIMARY KEY,
   id_tipe_ruang VARCHAR(10) NOT NULL,
-  nama_meja     VARCHAR(50) NOT NULL,
+  nomor_meja     VARCHAR(50) NOT NULL,
   kapasitas     TINYINT UNSIGNED NOT NULL,
-  status        ENUM('Tersedia','Digunakan','Perlu Dirapikan')
+  status_meja        ENUM('Tersedia','Digunakan','Perlu Dirapikan')
                 NOT NULL DEFAULT 'Tersedia',
   CONSTRAINT fk_meja_tipe_ruang FOREIGN KEY (id_tipe_ruang)
     REFERENCES tipe_ruang (id_tipe_ruang)
     ON UPDATE CASCADE ON DELETE RESTRICT,
-  CONSTRAINT uq_meja_nama UNIQUE (nama_meja),
+  CONSTRAINT uq_meja_nomor UNIQUE (nomor_meja),
   CONSTRAINT ck_meja_kapasitas CHECK (kapasitas > 0)
 ) ENGINE=InnoDB;
 
@@ -51,11 +52,10 @@ CREATE TABLE meja (
 -- 4. petugas
 -- -----------------------------------------------------
 CREATE TABLE petugas (
-  id_petugas VARCHAR(10)  NOT PRIMARY KEY,
+  id_petugas VARCHAR(10)  PRIMARY KEY,
   nama       VARCHAR(100) NOT NULL,
   jabatan    ENUM('Penjaga','Admin','Kasir','Game Master') NOT NULL,
   no_telp    VARCHAR(15)  NOT NULL,
-  status_aktif TINYINT(1) NOT NULL DEFAULT 1,
   CONSTRAINT uq_petugas_telp UNIQUE (no_telp)
 ) ENGINE=InnoDB;
 
@@ -66,9 +66,7 @@ CREATE TABLE pelanggan (
   id_pelanggan VARCHAR(10)  PRIMARY KEY,
   nama         VARCHAR(100) NOT NULL,
   no_telp      VARCHAR(15)  NOT NULL,
-  email        VARCHAR(100) NULL,
-  CONSTRAINT uq_pelanggan_telp UNIQUE (no_telp),
-  CONSTRAINT uq_pelanggan_email UNIQUE (email)
+  CONSTRAINT uq_pelanggan_telp UNIQUE (no_telp)
 ) ENGINE=InnoDB;
 
 -- -----------------------------------------------------
@@ -77,10 +75,9 @@ CREATE TABLE pelanggan (
 CREATE TABLE board_games (
   id_board_game VARCHAR(10)  NOT NULL,
   judul         VARCHAR(100) NOT NULL,
-  kategori      VARCHAR(50)  NULL,
+  kategori      VARCHAR(50)  NOT NULL,
   min_pemain    TINYINT UNSIGNED NOT NULL,
   max_pemain    TINYINT UNSIGNED NOT NULL,
-  durasi_menit  SMALLINT UNSIGNED NULL,
   CONSTRAINT pk_board_games PRIMARY KEY (id_board_game),
   CONSTRAINT uq_board_games_judul UNIQUE (judul),
   CONSTRAINT ck_bg_pemain CHECK (min_pemain > 0 AND max_pemain >= min_pemain)
@@ -90,11 +87,11 @@ CREATE TABLE board_games (
 -- 7. eksemplar_board_games (unit fisik tiap game)
 -- -----------------------------------------------------
 CREATE TABLE eksemplar_board_games (
-  id_eksemplar  VARCHAR(10) NOT NULL,
-  id_board_game VARCHAR(10) NOT NULL,
-  kondisi       ENUM('Baik','Rusak','Hilang') NOT NULL DEFAULT 'Baik',
-  status        ENUM('Tersedia','Dipakai','Tidak Tersedia')
-                NOT NULL DEFAULT 'Tersedia',
+  id_eksemplar      VARCHAR(12) NOT NULL,
+  id_board_game     VARCHAR(10) NOT NULL,
+  kondisi           ENUM('Baik','Rusak','Hilang') NOT NULL DEFAULT 'Baik',
+  status_eksemplar  ENUM('Tersedia','Dipakai','Tidak Tersedia')
+                    NOT NULL DEFAULT 'Tersedia',
   CONSTRAINT pk_eksemplar PRIMARY KEY (id_eksemplar),
   CONSTRAINT fk_eksemplar_bg FOREIGN KEY (id_board_game)
     REFERENCES board_games (id_board_game)
@@ -112,6 +109,7 @@ CREATE TABLE record_sewa (
   id_meja            VARCHAR(10) NOT NULL,
   id_tarif           VARCHAR(10) NOT NULL,  -- tarif Quickplay
   id_kasir           VARCHAR(10) NOT NULL,
+  id_game_master     VARCHAR(10) NULL,
   jenis_pemesanan    ENUM('Reservasi','Walk-in') NOT NULL,
   waktu_mulai_rencana DATETIME   NOT NULL,
   waktu_check_in     DATETIME    NULL,
@@ -119,7 +117,7 @@ CREATE TABLE record_sewa (
   durasi_extend_jam  TINYINT UNSIGNED NOT NULL DEFAULT 0,
   total_harga        DECIMAL(12,2) NULL,
   dp_reservasi       DECIMAL(12,2) NOT NULL DEFAULT 0,  -- min. 25% untuk reservasi
-  status             ENUM('Dipesan','Berlangsung','Selesai','Hangus','Batal')
+  status_sewa        ENUM('Dipesan','Berlangsung','Selesai','Hangus','Batal')
                      NOT NULL DEFAULT 'Dipesan',
   metode_pembayaran  ENUM('Tunai','QRIS','Transfer','Debit') NULL,
   jumlah_bayar       DECIMAL(12,2) NULL,
@@ -137,6 +135,9 @@ CREATE TABLE record_sewa (
   CONSTRAINT fk_sewa_kasir FOREIGN KEY (id_kasir)
     REFERENCES petugas (id_petugas)
     ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_sewa_gm FOREIGN KEY (id_game_master)
+    REFERENCES petugas (id_petugas)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT ck_sewa_waktu CHECK (waktu_check_out IS NULL
     OR waktu_check_in IS NULL OR waktu_check_out > waktu_check_in),
   CONSTRAINT ck_sewa_uang CHECK (dp_reservasi >= 0
@@ -150,39 +151,37 @@ CREATE INDEX idx_sewa_meja_waktu ON record_sewa (id_meja, waktu_mulai_rencana);
 -- 9. detail_pakai (relasi M:N record_sewa <-> eksemplar)
 -- -----------------------------------------------------
 CREATE TABLE detail_pakai (
-  id_sewa        VARCHAR(15) NOT NULL,
-  id_eksemplar   VARCHAR(10) NOT NULL,
-  id_game_master VARCHAR(10) NULL,
-  waktu_ambil    DATETIME    NOT NULL,
-  waktu_kembali  DATETIME    NULL,
+  id_sewa      VARCHAR(15) NOT NULL,
+  id_eksemplar VARCHAR(12) NOT NULL,
   CONSTRAINT pk_detail_pakai PRIMARY KEY (id_sewa, id_eksemplar),
   CONSTRAINT fk_dp_sewa FOREIGN KEY (id_sewa)
     REFERENCES record_sewa (id_sewa)
     ON UPDATE CASCADE ON DELETE CASCADE,
   CONSTRAINT fk_dp_eksemplar FOREIGN KEY (id_eksemplar)
     REFERENCES eksemplar_board_games (id_eksemplar)
-    ON UPDATE CASCADE ON DELETE RESTRICT,
-  CONSTRAINT fk_dp_gm FOREIGN KEY (id_game_master)
-    REFERENCES petugas (id_petugas)
-    ON UPDATE CASCADE ON DELETE SET NULL,
-  CONSTRAINT ck_dp_waktu CHECK (waktu_kembali IS NULL OR waktu_kembali >= waktu_ambil)
+    ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
 -- -----------------------------------------------------
 -- 10. penilaian_pelanggan
 -- -----------------------------------------------------
 CREATE TABLE penilaian_pelanggan (
-  id_penilaian VARCHAR(10) NOT NULL,
-  id_sewa      VARCHAR(15) NOT NULL,
-  rating       TINYINT UNSIGNED NOT NULL,
-  komentar     VARCHAR(500) NULL,
-  waktu_input  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  id_penilaian    VARCHAR(15) NOT NULL,
+  id_sewa         VARCHAR(15) NOT NULL,
+  skor_kenyamanan SMALLINT    NOT NULL,
+  skor_kebersihan SMALLINT    NOT NULL,
+  skor_kepuasan   SMALLINT    NOT NULL,
+  skor_keramahan  SMALLINT    NOT NULL,
+  komentar        TEXT        NULL,
   CONSTRAINT pk_penilaian PRIMARY KEY (id_penilaian),
   CONSTRAINT uq_penilaian_sewa UNIQUE (id_sewa),
   CONSTRAINT fk_penilaian_sewa FOREIGN KEY (id_sewa)
     REFERENCES record_sewa (id_sewa)
     ON UPDATE CASCADE ON DELETE CASCADE,
-  CONSTRAINT ck_penilaian_rating CHECK (rating BETWEEN 1 AND 5)
+  CONSTRAINT ck_skor_kenyamanan CHECK (skor_kenyamanan BETWEEN 1 AND 5),
+  CONSTRAINT ck_skor_kebersihan CHECK (skor_kebersihan BETWEEN 1 AND 5),
+  CONSTRAINT ck_skor_kepuasan   CHECK (skor_kepuasan   BETWEEN 1 AND 5),
+  CONSTRAINT ck_skor_keramahan  CHECK (skor_keramahan  BETWEEN 1 AND 5)
 ) ENGINE=InnoDB;
 
 -- -----------------------------------------------------
@@ -192,11 +191,9 @@ CREATE TABLE laporan_kendala (
   id_laporan    VARCHAR(10) NOT NULL,
   id_petugas    VARCHAR(10) NOT NULL,   -- pelapor
   id_sewa       VARCHAR(15) NULL,
-  id_eksemplar  VARCHAR(10) NULL,
-  jenis_kendala ENUM('Kehilangan','Kerusakan','Lainnya') NOT NULL,
+  id_eksemplar  VARCHAR(12) NULL,
+  jenis_kendala ENUM('Hilang','Rusak') NOT NULL,
   deskripsi     VARCHAR(500) NOT NULL,
-  status        ENUM('Dilaporkan','Diproses','Selesai')
-                NOT NULL DEFAULT 'Dilaporkan',
   waktu_lapor   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT pk_laporan PRIMARY KEY (id_laporan),
   CONSTRAINT fk_laporan_petugas FOREIGN KEY (id_petugas)
@@ -209,4 +206,3 @@ CREATE TABLE laporan_kendala (
     REFERENCES eksemplar_board_games (id_eksemplar)
     ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB;
-)
