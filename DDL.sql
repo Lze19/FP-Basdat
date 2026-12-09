@@ -207,7 +207,7 @@ CREATE TABLE laporan_kendala (
 ) ENGINE=InnoDB;
 
 #================================================BENERIN NAMA ATRIBUT======================
-USE db_fp 
+USE db_fp;
 
 ALTER TABLE laporan_kendala
 RENAME COLUMN deskripsi TO keterangan
@@ -231,3 +231,35 @@ RENAME COLUMN nama TO nama_pelanggan
 
 ALTER TABLE tipe_ruang
 DROP COLUMN deskripsi
+
+#===================UPDATE SESUAI PDM BARU=======================
+USE db_fp;
+
+SET FOREIGN_KEY_CHECKS = 0;
+
+DROP TABLE IF EXISTS tarif;
+DROP TABLE IF EXISTS meja;
+DROP TABLE IF EXISTS tipe_ruang;
+
+CREATE TABLE tarif (
+  id_tarif    VARCHAR(10)   PRIMARY KEY,
+  tipe_tarif  ENUM('Umum','VIP')          NOT NULL,
+  jenis_hari  ENUM('Weekday','Weekend')   NOT NULL,
+  jenis_tarif ENUM('Quickplay','Extend')  NOT NULL,
+  harga       DECIMAL(10,2) NOT NULL,
+  CONSTRAINT uq_tarif UNIQUE (tipe_tarif, jenis_hari, jenis_tarif),
+  CONSTRAINT ck_tarif_harga CHECK (harga > 0)
+) ENGINE=InnoDB;
+
+CREATE TABLE meja (
+  id_meja     VARCHAR(10) PRIMARY KEY,
+  tipe_meja  ENUM('Umum','VIP') NOT NULL,
+  nomor_meja  VARCHAR(50) NOT NULL,
+  kapasitas   TINYINT UNSIGNED NOT NULL,
+  status_meja ENUM('Tersedia','Digunakan','Perlu Dirapikan')
+              NOT NULL DEFAULT 'Tersedia',
+  CONSTRAINT uq_meja_nomor UNIQUE (nomor_meja),
+  CONSTRAINT ck_meja_kapasitas CHECK (kapasitas > 0)
+) ENGINE=InnoDB;
+
+SET FOREIGN_KEY_CHECKS = 1;
