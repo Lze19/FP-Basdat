@@ -9,8 +9,7 @@ USE db_fp;
 -- -----------------------------------------------------
 CREATE TABLE tipe_ruang (
   id_tipe_ruang VARCHAR(10)  PRIMARY KEY,
-  nama_tipe     VARCHAR(50)  NOT NULL,
-  deskripsi     VARCHAR(255) NULL,
+  nama_tipe     VARCHAR(50)  NOT NULL,  
   CONSTRAINT uq_tipe_ruang_nama UNIQUE (nama_tipe)
 ) ENGINE=InnoDB;
 
@@ -37,9 +36,9 @@ CREATE TABLE tarif (
 CREATE TABLE meja (
   id_meja       VARCHAR(10) PRIMARY KEY,
   id_tipe_ruang VARCHAR(10) NOT NULL,
-  nomor_meja     VARCHAR(50) NOT NULL,
+  nomor_meja    VARCHAR(50) NOT NULL,
   kapasitas     TINYINT UNSIGNED NOT NULL,
-  status_meja        ENUM('Tersedia','Digunakan','Perlu Dirapikan')
+  status_meja   ENUM('Tersedia','Digunakan','Perlu Dirapikan')
                 NOT NULL DEFAULT 'Tersedia',
   CONSTRAINT fk_meja_tipe_ruang FOREIGN KEY (id_tipe_ruang)
     REFERENCES tipe_ruang (id_tipe_ruang)
@@ -206,3 +205,29 @@ CREATE TABLE laporan_kendala (
     REFERENCES eksemplar_board_games (id_eksemplar)
     ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB;
+
+#================================================BENERIN NAMA ATRIBUT======================
+USE db_fp 
+
+ALTER TABLE laporan_kendala
+RENAME COLUMN deskripsi TO keterangan
+
+ALTER TABLE record_sewa
+RENAME COLUMN jenis_pemesanan TO jenis_sewa,
+RENAME COLUMN durasi_extend_jam TO jumlah_extend;
+
+ALTER TABLE petugas
+RENAME COLUMN nama TO nama_petugas,
+RENAME COLUMN no_telp TO no_telp_petugas;
+
+ALTER TABLE pelanggan
+RENAME COLUMN no_telp TO no_telp_pelanggan
+
+ALTER TABLE laporan_kendala
+RENAME COLUMN waktu_lapor TO tanggal_lapor
+
+ALTER TABLE pelanggan
+RENAME COLUMN nama TO nama_pelanggan
+
+ALTER TABLE tipe_ruang
+DROP COLUMN deskripsi
