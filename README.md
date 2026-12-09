@@ -1,5 +1,9 @@
 # Tempat Main Mas Rayy
 
+Kardinalitas dan Entitas:
+[Kardinalitas dan Entitas.xlsx](https://github.com/user-attachments/files/36084694/Kardinalitas.dan.Entitas.xlsx)
+
+
 CDM:
 <img width="1012" height="672" alt="ERD5" src="https://github.com/user-attachments/assets/33a65900-aa54-473f-9af0-1fa983f56a10" />
 
