@@ -5,7 +5,7 @@ mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 const DB_HOST = 'localhost', DB_USER = 'root', DB_PASS = '', DB_NAME = 'db_fp';
 const PASS_PETUGAS = 'admin123';        // password login petugas (semua peran), ganti sesuai kebutuhan
-const JAM_BUKA = 10, JAM_TUTUP = 23, DURASI_QUICKPLAY = 2, DP_PERSEN = 0.25;
+const JAM_BUKA = 10, JAM_TUTUP = 23, DURASI_QUICKPLAY = 2;
 
 try {
     $conn = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
@@ -91,10 +91,10 @@ function rincian($s) {
 }
 function id_kasir() { return row("SELECT id_petugas FROM petugas WHERE jabatan='Kasir' LIMIT 1")['id_petugas'] ?? null; }
 
-// Aturan: reservasi hangus jika terlambat > 15 menit dari jam mulai (stored procedure di sql/programmability.sql)
+// Aturan hangus (terlambat > 15 menit dari jam mulai): stored procedure di sql/03_programmability.sql
 try {
-    $conn->query("CALL sp_hanguskan_reservasi('" . date('Y-m-d H:i:s', time() - 15 * 60) . "')");
+    $conn->query("CALL sp_hanguskan_reservasi('" . date('Y-m-d H:i:s') . "')");
 } catch (Throwable $e) {
-    die('Objek database (view/function/procedure/trigger) belum terpasang. Jalankan sql/programmability.sql di phpMyAdmin '
-        . '(urutan: DDL, seed, programmability).<br>Detail: ' . htmlspecialchars($e->getMessage()));
+    die('Objek database (view/function/procedure/trigger) belum terpasang. Jalankan sql/03_programmability.sql di phpMyAdmin '
+        . '(urutan: 01_DDL, 02_seed, 03_programmability).<br>Detail: ' . htmlspecialchars($e->getMessage()));
 }

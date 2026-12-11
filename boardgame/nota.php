@@ -23,7 +23,6 @@ require 'header.php';
     <tr><td>Quickplay (2 jam)</td><td class="text-end"><?= rp($r['qp']) ?></td></tr>
     <?php if ($s['jumlah_extend']): ?><tr><td>Extend <?= (int)$s['jumlah_extend'] ?> x <?= rp($r['ex']) ?></td><td class="text-end"><?= rp($r['ex'] * $s['jumlah_extend']) ?></td></tr><?php endif; ?>
     <tr class="fw-bold"><td>Total</td><td class="text-end"><?= rp($s['total_harga']) ?></td></tr>
-    <tr><td>DP</td><td class="text-end">- <?= rp($s['dp_reservasi']) ?></td></tr>
     <tr class="fw-bold"><td>Dibayar (<?= e($s['metode_pembayaran'] ?: 'belum bayar') ?>)</td><td class="text-end"><?= $s['jumlah_bayar'] !== null ? rp($s['jumlah_bayar']) : '-' ?></td></tr>
   </table>
   <p class="text-center small text-muted mb-3">Terima kasih sudah bermain!</p>

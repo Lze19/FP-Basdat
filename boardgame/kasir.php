@@ -53,9 +53,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         case 'bayar':
             if (!$s || $s['status_sewa'] !== 'Selesai' || $s['waktu_bayar'] !== null) throw new Exception('Transaksi tidak bisa dibayar.');
             if (!in_array($_POST['metode'] ?? '', ['Tunai', 'QRIS', 'Transfer', 'Debit'])) throw new Exception('Metode tidak valid.');
-            $sisa = max(0, $s['total_harga'] - $s['dp_reservasi']);     // jumlah_bayar = pelunasan (total - DP)
+            $sisa = $s['total_harga'];     // jumlah_bayar = total tagihan
             $jml = (float)($_POST['jumlah'] ?? 0);
-            if ($jml < $sisa) throw new Exception('Jumlah bayar kurang dari sisa tagihan ' . rp($sisa) . '.');
+            if ($jml < $sisa) throw new Exception('Jumlah bayar kurang dari total tagihan ' . rp($sisa) . '.');
             run("UPDATE record_sewa SET metode_pembayaran=?, jumlah_bayar=?, waktu_bayar=? WHERE id_sewa=?", [$_POST['metode'], $jml, $now, $s['id_sewa']]);
             flash('success', 'Pembayaran ' . $s['id_sewa'] . ' dicatat. Nota ada di daftar "Nota terakhir".'); break;
 
@@ -85,13 +85,12 @@ require 'header.php';
 
   <h5>1. Check-in reservasi</h5>
   <div class="table-responsive mb-4"><table class="table table-bordered table-sm bg-white align-middle">
-    <thead class="table-light"><tr><th>Kode</th><th>Pelanggan</th><th>Meja</th><th>Jadwal</th><th>DP</th><th>Aksi</th></tr></thead><tbody>
+    <thead class="table-light"><tr><th>Kode</th><th>Pelanggan</th><th>Meja</th><th>Jadwal</th><th>Aksi</th></tr></thead><tbody>
     <?php foreach ($dipesan as $s): ?>
       <tr><td><?= e($s['id_sewa']) ?></td><td><?= e($s['nama']) ?><br><small class="text-muted"><?= e($s['telp']) ?></small></td><td><?= e($s['nomor_meja']) ?></td>
-        <td><?= date('d/m H:i', strtotime($s['waktu_mulai_rencana'])) ?> - <?= date('H:i', $akhirDari($s)) ?></td><td><?= rp($s['dp_reservasi']) ?></td>
-        <td><form method="post" class="d-flex gap-1"><input type="hidden" name="aksi" value="checkin"><input type="hidden" name="id_sewa" value="<?= e($s['id_sewa']) ?>">
+        <td><?= date('d/m H:i', strtotime($s['waktu_mulai_rencana'])) ?> - <?= date('H:i', $akhirDari($s)) ?></td>        <td><form method="post" class="d-flex gap-1"><input type="hidden" name="aksi" value="checkin"><input type="hidden" name="id_sewa" value="<?= e($s['id_sewa']) ?>">
           <select name="id_gm" class="form-select form-select-sm" style="width:170px"><?= $gmOpt() ?></select><button class="btn btn-sm btn-success">Check-in</button></form></td></tr>
-    <?php endforeach; if (!$dipesan): ?><tr><td colspan="6" class="text-center text-muted">Tidak ada reservasi.</td></tr><?php endif; ?>
+    <?php endforeach; if (!$dipesan): ?><tr><td colspan="5" class="text-center text-muted">Tidak ada reservasi.</td></tr><?php endif; ?>
     </tbody></table></div>
 
   <div class="card shadow-sm mb-4" style="max-width:640px"><div class="card-body">
@@ -120,14 +119,14 @@ require 'header.php';
 
   <h5>3. Pembayaran</h5>
   <div class="table-responsive mb-3"><table class="table table-bordered table-sm bg-white align-middle">
-    <thead class="table-light"><tr><th>Kode</th><th>Pelanggan</th><th>Total</th><th>DP</th><th>Sisa</th><th>Bayar</th></tr></thead><tbody>
-    <?php foreach ($bayar as $s): $sisa = max(0, $s['total_harga'] - $s['dp_reservasi']); ?>
-      <tr><td><?= e($s['id_sewa']) ?></td><td><?= e($s['nama']) ?></td><td><?= rp($s['total_harga']) ?></td><td><?= rp($s['dp_reservasi']) ?></td><td><strong><?= rp($sisa) ?></strong></td>
+    <thead class="table-light"><tr><th>Kode</th><th>Pelanggan</th><th>Total tagihan</th><th>Bayar</th></tr></thead><tbody>
+    <?php foreach ($bayar as $s): $sisa = $s['total_harga']; ?>
+      <tr><td><?= e($s['id_sewa']) ?></td><td><?= e($s['nama']) ?></td><td><strong><?= rp($s['total_harga']) ?></strong></td>
         <td><form method="post" class="d-flex gap-1"><input type="hidden" name="aksi" value="bayar"><input type="hidden" name="id_sewa" value="<?= e($s['id_sewa']) ?>">
           <select name="metode" class="form-select form-select-sm" style="width:100px"><option>Tunai</option><option>QRIS</option><option>Transfer</option><option>Debit</option></select>
           <input type="number" name="jumlah" class="form-control form-control-sm" style="width:110px" min="<?= $sisa ?>" value="<?= $sisa ?>">
           <button class="btn btn-sm btn-success">Bayar</button></form></td></tr>
-    <?php endforeach; if (!$bayar): ?><tr><td colspan="6" class="text-center text-muted">Tidak ada tagihan.</td></tr><?php endif; ?>
+    <?php endforeach; if (!$bayar): ?><tr><td colspan="4" class="text-center text-muted">Tidak ada tagihan.</td></tr><?php endif; ?>
     </tbody></table></div>
   <?php if ($lunas): ?><p class="small mb-0">Nota terakhir:
     <?php foreach ($lunas as $s): ?><a class="me-2" target="_blank" href="nota.php?id=<?= e($s['id_sewa']) ?>"><?= e($s['id_sewa']) ?></a><?php endforeach; ?></p><?php endif; ?>

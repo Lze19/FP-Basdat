@@ -47,7 +47,7 @@ require 'header.php';
       <p class="text-center text-danger">Tidak ada reservasi untuk nomor ini.</p>
     <?php else: ?>
     <div class="table-responsive"><table class="table table-bordered bg-white align-middle">
-      <thead class="table-light"><tr><th>Kode</th><th>Meja</th><th>Jadwal</th><th>DP</th><th>Total</th><th>Status</th><th>Aksi</th></tr></thead>
+      <thead class="table-light"><tr><th>Kode</th><th>Meja</th><th>Jadwal</th><th>Total</th><th>Status</th><th>Aksi</th></tr></thead>
       <tbody>
       <?php foreach ($data as $s):
         $selesai = strtotime($s['waktu_mulai_rencana']) + (DURASI_QUICKPLAY + $s['jumlah_extend']) * 3600; ?>
@@ -55,7 +55,6 @@ require 'header.php';
           <td><?= e($s['id_sewa']) ?></td>
           <td><?= e($s['nomor_meja']) ?></td>
           <td><?= date('d/m/Y H:i', strtotime($s['waktu_mulai_rencana'])) ?> - <?= date('H:i', $selesai) ?></td>
-          <td><?= rp($s['dp_reservasi']) ?></td>
           <td><?= $s['total_harga'] !== null ? rp($s['total_harga']) : '-' ?></td>
           <td><?= badge_sewa($s['status_sewa']) ?><?= $s['waktu_bayar'] ? ' <span class="badge text-bg-success">Lunas</span>' : '' ?></td>
           <td>

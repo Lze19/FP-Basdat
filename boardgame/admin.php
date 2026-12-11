@@ -60,12 +60,12 @@ require 'header.php';
     <a href="reservasi.php" class="btn btn-sm btn-dark">+ Buat Reservasi (atas nama pelanggan)</a>
   </div>
   <div class="table-responsive"><table class="table table-bordered table-sm bg-white align-middle" style="font-size:.9rem">
-    <thead class="table-light"><tr><th>Kode</th><th>Pelanggan</th><th>Meja</th><th>Jadwal</th><th>DP</th><th>Total</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
+    <thead class="table-light"><tr><th>Kode</th><th>Pelanggan</th><th>Meja</th><th>Jadwal</th><th>Total</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
     <?php foreach ($sewa as $s): $akhir = strtotime($s['waktu_mulai_rencana']) + (DURASI_QUICKPLAY + $s['jumlah_extend']) * 3600; ?>
       <tr><td><?= e($s['id_sewa']) ?><br><small class="text-muted"><?= e($s['jenis_sewa']) ?></small></td>
         <td><?= e($s['nama']) ?><br><small class="text-muted"><?= e($s['telp']) ?></small></td><td><?= e($s['nomor_meja']) ?></td>
         <td><?= date('d/m/Y H:i', strtotime($s['waktu_mulai_rencana'])) ?> - <?= date('H:i', $akhir) ?></td>
-        <td><?= rp($s['dp_reservasi']) ?></td><td><?= $s['total_harga'] !== null ? rp($s['total_harga']) : '-' ?></td>
+        <td><?= $s['total_harga'] !== null ? rp($s['total_harga']) : '-' ?></td>
         <td><?= badge_sewa($s['status_sewa']) ?><?= $s['waktu_bayar'] ? ' <span class="badge text-bg-success">Lunas</span>' : '' ?></td>
         <td><?php if ($s['status_sewa'] === 'Dipesan'): ?>
           <form method="post" class="d-inline" onsubmit="return confirm('Batalkan?')"><input type="hidden" name="aksi" value="batal"><input type="hidden" name="id_sewa" value="<?= e($s['id_sewa']) ?>"><button class="btn btn-sm btn-outline-secondary">Batal</button></form>
