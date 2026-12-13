@@ -1,11 +1,12 @@
 -- ============================================================
 -- Database : db_fp (Tempat Main Mas Rayy - Board Games Lounge)
--- DBMS     : MySQL 8.0.16+ (CHECK constraint aktif)
+-- DBMS     : MySQL 8.0.16+ / MariaDB 10.2+ / XAMPP (CHECK constraint aktif)
+-- Catatan  : collation memakai utf8mb4_unicode_ci agar jalan di MySQL maupun MariaDB (XAMPP)
 -- ============================================================
 
 CREATE DATABASE db_fp
     DEFAULT CHARACTER SET utf8mb4
-    DEFAULT COLLATE utf8mb4_0900_ai_ci;
+    DEFAULT COLLATE utf8mb4_unicode_ci;
 USE db_fp;
 
 -- ------------------------------------------------------------
@@ -84,19 +85,15 @@ CREATE TABLE record_sewa (
     id_tarif            VARCHAR(10) NOT NULL,
     id_kasir            VARCHAR(10) NOT NULL,
     id_game_master      VARCHAR(10) DEFAULT NULL,
-    jenis_sewa          ENUM('Reservasi','Walk-in') NOT NULL,
-    waktu_mulai_rencana DATETIME NOT NULL,
-    waktu_check_in      DATETIME DEFAULT NULL,
+    waktu_check_in      DATETIME NOT NULL,
     waktu_check_out     DATETIME DEFAULT NULL,
     jumlah_extend       TINYINT UNSIGNED NOT NULL DEFAULT 0,
     total_harga         DECIMAL(12,2) DEFAULT NULL,
-    dp_reservasi        DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-    status_sewa         ENUM('Dipesan','Berlangsung','Selesai','Hangus','Batal') NOT NULL DEFAULT 'Dipesan',
+    status_sewa         ENUM('Berlangsung','Selesai') NOT NULL DEFAULT 'Berlangsung',
     metode_pembayaran   ENUM('Tunai','QRIS','Transfer','Debit') DEFAULT NULL,
-    jumlah_bayar        DECIMAL(12,2) DEFAULT NULL,
     waktu_bayar         DATETIME DEFAULT NULL,
     PRIMARY KEY (id_sewa),
-    KEY idx_sewa_meja_waktu (id_meja, waktu_mulai_rencana),
+    KEY idx_sewa_meja_waktu (id_meja, waktu_check_in),
     CONSTRAINT fk_sewa_pelanggan FOREIGN KEY (id_pelanggan) REFERENCES pelanggan (id_pelanggan)
         ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT fk_sewa_meja FOREIGN KEY (id_meja) REFERENCES meja (id_meja)
@@ -107,16 +104,9 @@ CREATE TABLE record_sewa (
         ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT fk_sewa_gm FOREIGN KEY (id_game_master) REFERENCES petugas (id_petugas)
         ON DELETE RESTRICT ON UPDATE CASCADE,
-    CONSTRAINT ck_sewa_uang CHECK (
-        dp_reservasi >= 0
-        AND (total_harga  IS NULL OR total_harga  >= 0)
-        AND (jumlah_bayar IS NULL OR jumlah_bayar >= 0)
-    ),
-    CONSTRAINT ck_sewa_waktu CHECK (
-        waktu_check_out IS NULL
-        OR waktu_check_in IS NULL
-        OR waktu_check_out > waktu_check_in
-    )
+    CONSTRAINT ck_sewa_total CHECK (total_harga IS NULL OR total_harga >= 0),
+    CONSTRAINT ck_sewa_bayar CHECK ((metode_pembayaran IS NULL) = (waktu_bayar IS NULL)),
+    CONSTRAINT ck_sewa_waktu CHECK (waktu_check_out IS NULL OR waktu_check_out > waktu_check_in)
 ) ENGINE=InnoDB;
 
 CREATE TABLE detail_pakai (
@@ -127,24 +117,6 @@ CREATE TABLE detail_pakai (
         ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT fk_dp_eksemplar FOREIGN KEY (id_eksemplar) REFERENCES eksemplar_board_games (id_eksemplar)
         ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB;
-
-CREATE TABLE penilaian_pelanggan (
-    id_penilaian    VARCHAR(15) NOT NULL,
-    id_sewa         VARCHAR(15) NOT NULL,
-    skor_kenyamanan SMALLINT NOT NULL,
-    skor_kebersihan SMALLINT NOT NULL,
-    skor_kepuasan   SMALLINT NOT NULL,
-    skor_keramahan  SMALLINT NOT NULL,
-    komentar        TEXT,
-    PRIMARY KEY (id_penilaian),
-    UNIQUE KEY uq_penilaian_sewa (id_sewa),
-    CONSTRAINT fk_penilaian_sewa FOREIGN KEY (id_sewa) REFERENCES record_sewa (id_sewa)
-        ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT ck_skor_kenyamanan CHECK (skor_kenyamanan BETWEEN 1 AND 5),
-    CONSTRAINT ck_skor_kebersihan CHECK (skor_kebersihan BETWEEN 1 AND 5),
-    CONSTRAINT ck_skor_kepuasan   CHECK (skor_kepuasan   BETWEEN 1 AND 5),
-    CONSTRAINT ck_skor_keramahan  CHECK (skor_keramahan  BETWEEN 1 AND 5)
 ) ENGINE=InnoDB;
 
 CREATE TABLE laporan_kendala (
